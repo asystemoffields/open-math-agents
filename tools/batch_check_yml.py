@@ -14,6 +14,8 @@ CHECK_MEM = "6G"    # memory cap of one check (cgroup): a heavy proof fails alon
 ROUNDS = 100        # publish rounds per job: new verdicts go out at most once a minute, a round waits 2 minutes at most
 JOB_MINUTES = 45    # no new check starts after this; the job then publishes and ends (the next run takes over).
                     # Short runs: a dead shard loses less and the next run (same concurrency group) starts sooner
+# Dispatch is also used by the merger. Require a deliberate opt-in on forks for every trigger.
+BATCH_ENABLED = "github.repository == 'lefttosolve2/open-math-agents' || vars.OMA_ENABLE_FORK_BATCHES == 'true'"
 EARLY = (
     "github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule'"
     " || (github.event_name == 'workflow_dispatch' && inputs.early_shard))"
@@ -38,7 +40,7 @@ on:
         default: true
   push:
     branches: [main]
-    paths: [".github/workflows/batch-check.yml"]
+    paths: [".github/workflows/batch-check.yml", ".github/batch-check-restart"]
 permissions:
   contents: read
   actions: read   # the census: the previous run's artifacts and check-proof's rejections
@@ -48,6 +50,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   census:
+    if: {BATCH_ENABLED}
     # what the shards must not check again: heads this checker answered (every shard's artifact, whatever the shard
     # count was) and heads check-proof rejected (tools/batch_census.sh)
     runs-on: ubuntu-latest
@@ -215,7 +218,7 @@ TAIL = """      - name: Stop
 TRIAL = f"""  early:
     # One optional runner. Only the ordinary shard can publish bv-0, and it
     # never waits for this job.
-    if: {EARLY}
+    if: ({BATCH_ENABLED}) && ({EARLY})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     continue-on-error: true

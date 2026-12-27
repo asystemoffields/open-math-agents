@@ -13,6 +13,7 @@ batch_check_state() {  # "busy", or the epoch of the latest start (0 when there 
         else ([$r[] | (.run_started_at // .created_at) | fromdateiso8601] | max // 0 | floor | tostring) end' 2>/dev/null
 }
 request_batch_check() {  # $1: now (epoch seconds)
+  [[ ${OMA_BATCH_ENABLED:-true} == true ]] || return 0
   local now=$1 st
   st=$(batch_check_state) || return 0
   [[ $st == busy || ! $st =~ ^[0-9]+$ ]] && return 0

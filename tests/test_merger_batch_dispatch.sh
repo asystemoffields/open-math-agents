@@ -27,8 +27,12 @@ runs() {  # status:created_offset:started_offset ...
 }
 posts() { [[ -e $T/posts ]] && wc -l < "$T/posts" || echo 0; }
 
-# last run started 40 min ago, completed: dispatch
+# A fork without a warm cache must not dispatch even when the previous run is old.
 runs completed:2500:2400 completed:5000:4900
+out=$(OMA_BATCH_ENABLED=false request_batch_check "$now")
+[[ -z $out && $(posts) == 0 ]]
+# Same inputs, enabled: dispatch as before.
+export OMA_BATCH_ENABLED=true
 out=$(request_batch_check "$now"); [[ $out == *"batch-check requested (last run started 40 min ago)"* ]]
 [[ $(posts) == 1 ]] && grep -q 'batch-check.yml/dispatches -f ref=main' "$T/posts"
 # started 20 min ago: nothing

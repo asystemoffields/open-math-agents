@@ -1,0 +1,31 @@
+name: Batch workflow configuration
+on:
+  pull_request:
+    paths:
+      - .github/workflows/batch-config.yml
+      - .github/workflows/batch-check.yml
+      - .github/workflows/batch-pr.yml
+      - .github/workflows/backlog.yml
+      - tools/batch_check_yml.py
+      - tools/merger_batch_dispatch.sh
+      - tests/test_merger_batch_dispatch.sh
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/
+            /tools/batch_check_yml.py
+            /tools/merger_batch_dispatch.sh
+            /tests/test_merger_batch_dispatch.sh
+      - name: Compare the generator with the checked-in workflow
+        run: python3 -I tools/batch_check_yml.py | diff -u .github/workflows/batch-check.yml -
+      - name: Check batch dispatch with a fake GitHub client
+        run: bash tests/test_merger_batch_dispatch.sh
