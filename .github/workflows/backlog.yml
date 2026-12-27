@@ -41,6 +41,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
+          OMA_BATCH_ENABLED: ${{ github.repository == 'lefttosolve2/open-math-agents' || vars.OMA_ENABLE_FORK_BATCHES == 'true' }}
           OMA_SITE: ${{ vars.OMA_SITE }}
           # physics proposals and physics review reports in the merger's tallies (tools/proposal_vote.py), as in proposals.yml
           PHYSICS_PROPOSALS: ${{ vars.PHYSICS_PROPOSALS }}

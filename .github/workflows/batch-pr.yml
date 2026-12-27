@@ -33,6 +33,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   batch:
+    # Forks need a successful warm-lean-cache run on main before opting in.
+    # This gate covers manual starts as well as the loop’s own dispatches.
+    if: github.repository == 'lefttosolve2/open-math-agents' || vars.OMA_ENABLE_FORK_BATCHES == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
